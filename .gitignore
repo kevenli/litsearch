@@ -1,3 +1,8 @@
 __pycache__
 /.venv
 /output
+.env
+.cookies
+.cookies.*
+personal.ini
+/*.csv
