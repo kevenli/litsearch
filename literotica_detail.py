@@ -25,7 +25,6 @@ from bs4 import BeautifulSoup
 import fanficfare
 from fanficfare import adapters, configurable, exceptions
 from fanficfare.adapters.adapter_literotica import LiteroticaSiteAdapter
-from fanficfare.configurable import Configuration, 
 import requests
 
 from persistent_cookies import load_cookies, save_cookies

@@ -10,6 +10,7 @@ Usage:
     python literotica_search.py --keyword "romance" --page 2 --output results.csv
     python literotica_search.py --keyword "romance" --sort-by favorite_count
     python literotica_search.py --keyword "romance" --sort-by date_posted
+    python literotica_search.py --keyword "romance" --sort-by vote_score
     python literotica_search.py --keyword "romance" --cookies cookies.txt --user-agent "browser user agent"
     python literotica_search.py --keyword "romance" --use-flaresolverr-proxy
 
@@ -103,7 +104,7 @@ CATEGORY_IDS = {
     "Novels": 33,
 }
 
-SORT_BY_OPTIONS = ("favorite_count", "date_posted")
+SORT_BY_OPTIONS = ("favorite_count", "date_posted", "vote_score")
 
 
 def read_proxy_settings(path):
@@ -434,8 +435,8 @@ class LiteroticaSearcher:
                 raise ValueError(f"Unknown story category: {category}")
             data["categories"] = str(matches[0])
 
-        if sort_by == "date_posted":
-            data["sort"] = "date"
+        if sort_by in ("date_posted", "vote_score"):
+            data["sort"] = "date" if sort_by == "date_posted" else "vote"
             data["sortOrder"] = "desc"
 
         # Common pagination field names.
@@ -613,7 +614,7 @@ def main():
         choices=SORT_BY_OPTIONS,
         help=(
             "Sort returned results by favorite count, or use the site's "
-            "date-posted ordering"
+            "date-posted or vote-score ordering"
         )
     )
 

@@ -75,6 +75,47 @@ class CategorySearchTests(CookiePathTestCase):
         self.assertEqual(data["sort"], "date")
         self.assertEqual(data["sortOrder"], "desc")
 
+    def test_vote_score_sort_submits_site_parameters_and_preserves_order(self):
+        form_response = Mock(
+            text=str(self.form), url="https://search.literotica.com/"
+        )
+        results_response = Mock(text="")
+        self.searcher.session.get = Mock(
+            side_effect=[form_response, results_response]
+        )
+        results = [
+            {"id": "first", "favorite_count": 1},
+            {"id": "second", "favorite_count": 100},
+        ]
+        self.searcher.extract_results = Mock(return_value=results)
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            actual = self.searcher.search("romance", "Romance", page=2, sort_by="vote_score")
+
+        params = self.searcher.session.get.call_args.kwargs["params"]
+        self.assertEqual(params, {
+            "type": "story", "query": "romance", "categories": "15",
+            "page": "2", "sort": "vote", "sortOrder": "desc",
+        })
+        self.assertEqual(actual, results)
+
+    def test_vote_score_sort_submits_post_form(self):
+        form = BeautifulSoup(
+            '<form method="post" action="/search"><input name="query"></form>',
+            "html.parser",
+        ).form
+        self.searcher.get_search_form = Mock(
+            return_value=("https://search.literotica.com/", form)
+        )
+        self.searcher.session.post = Mock(return_value=Mock(text=""))
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.searcher.search("romance", sort_by="vote_score")
+
+        self.assertEqual(self.searcher.session.post.call_args.kwargs["data"], {
+            "query": "romance", "page": "1", "sort": "vote", "sortOrder": "desc",
+        })
+
     def test_favorite_count_sort_orders_results_descending(self):
         results = [
             {"id": "few", "title": "Few", "favorite_count": 2},
@@ -109,6 +150,15 @@ class CategorySearchTests(CookiePathTestCase):
 
 
 class ResultOutputTests(CookiePathTestCase):
+    def test_cli_accepts_vote_score_sort(self):
+        with patch("sys.argv", [
+            "literotica_search.py", "-k", "test", "--sort-by", "vote_score",
+        ]), patch.object(
+            LiteroticaSearcher, "search", return_value=[]
+        ) as search_mock, contextlib.redirect_stdout(io.StringIO()):
+            main()
+        self.assertEqual(search_mock.call_args.kwargs["sort_by"], "vote_score")
+
     def test_extract_exact_favorite_counts(self):
         state = json.dumps({
             "search": {"list": [
